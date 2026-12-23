@@ -577,6 +577,7 @@ async function main() {
 
   const browser = await launchBrowser(config);
   let context;
+  let video;
   let rawVideoPath;
   let crawlResult;
   let rootHref;
@@ -599,6 +600,7 @@ async function main() {
     await applyAuth(context, config, { cwd });
 
     const page = await context.newPage();
+    video = page.video();
     if (args.timeout) page.setDefaultTimeout(args.timeout);
     rootHref = resolveUrl(config.baseUrl, cwd);
 
@@ -618,14 +620,16 @@ async function main() {
         : { visited: [{ url: page.url(), depth: 0 }], actionLog: [] };
 
     await sleep(600);
-
-    // Playwright finalises the video file on context close, but the path
-    // must be read while the page object is still alive.
-    rawVideoPath = await page.video().path();
   } finally {
     if (context) await context.close().catch(() => null);
     await browser.close().catch(() => null);
   }
+
+  // Playwright finalises the video file when the context closes.
+  if (!video) {
+    throw new Error('Video recording was not started.');
+  }
+  rawVideoPath = await video.path();
 
   const baseName = `${sanitizeSegment(config.projectName || 'workflow') || 'workflow'}-${slugForUrl(rootHref)}`;
   const mp4Path = path.join(outputDir, `${baseName}.mp4`);

@@ -60,23 +60,30 @@ TARGET_DIR="$(cd "$TARGET" && pwd)"
 
 RECORDER_SRC="$ROOT_DIR/scripts/record-workflow.js"
 CAPTURE_SRC="$ROOT_DIR/scripts/capture-from-config.js"
-SHARED_SRC="$ROOT_DIR/lib/shared.js"
+LIB_SRC_DIR="$ROOT_DIR/lib"
 RECORDER_TEMPLATE="$ROOT_DIR/templates/workflow-recorder.template.json"
 CAPTURE_TEMPLATE="$ROOT_DIR/templates/capture-config.template.json"
 
-for file in "$RECORDER_SRC" "$CAPTURE_SRC" "$SHARED_SRC" "$RECORDER_TEMPLATE" "$CAPTURE_TEMPLATE"; do
+for file in "$RECORDER_SRC" "$CAPTURE_SRC" "$RECORDER_TEMPLATE" "$CAPTURE_TEMPLATE"; do
   if [[ ! -f "$file" ]]; then
     echo "Missing source file: $file" >&2
     exit 1
   fi
 done
 
-# Copy scripts and shared library
+for lib_file in shared.js safety.js config.js auth.js report.js ai-analysis.js; do
+  if [[ ! -f "$LIB_SRC_DIR/$lib_file" ]]; then
+    echo "Missing source file: $LIB_SRC_DIR/$lib_file" >&2
+    exit 1
+  fi
+done
+
+# Copy scripts and shared library modules
 mkdir -p "$TARGET_DIR/scripts"
 mkdir -p "$TARGET_DIR/lib"
 cp "$RECORDER_SRC" "$TARGET_DIR/scripts/record-workflow.js"
 cp "$CAPTURE_SRC" "$TARGET_DIR/scripts/capture-from-config.js"
-cp "$SHARED_SRC" "$TARGET_DIR/lib/shared.js"
+cp "$LIB_SRC_DIR"/*.js "$TARGET_DIR/lib/"
 
 # Copy config templates (skip if already present unless --force)
 if [[ "$FORCE_CONFIG" == "true" || ! -f "$TARGET_DIR/workflow-recorder.config.json" ]]; then
@@ -130,7 +137,7 @@ Capture toolkit bootstrapped in:
   $TARGET_DIR
 
 Added:
-  lib/shared.js
+  lib/ (shared utilities, safety, config, auth, report, AI analysis, diff and CLI helpers)
   scripts/record-workflow.js
   scripts/capture-from-config.js
   workflow-recorder.config.json

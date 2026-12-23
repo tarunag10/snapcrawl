@@ -104,6 +104,17 @@ function buildCaptureConfig({ projectName, baseUrl, outputDir, viewports }) {
   };
 }
 
+function nextStepLines({ outputDir, wantVideo, wantStorybook, storybookUrl }) {
+  const lines = ['    npx snapcrawl capture --config capture-config.json'];
+  if (wantVideo) {
+    lines.push('    npx snapcrawl-record --config workflow-recorder.config.json');
+  }
+  if (wantStorybook) {
+    lines.push(`    npx snapcrawl storybook ${storybookUrl} --output ${outputDir}/storybook`);
+  }
+  return lines;
+}
+
 function buildWorkflowConfig({ projectName, baseUrl, outputDir }) {
   return {
     projectName,
@@ -228,12 +239,13 @@ async function main() {
 
     // Next steps
     console.log('\n  Next steps:');
-    console.log('    npx snapcrawl --config capture-config.json');
-    if (wantVideo) {
-      console.log('    npx snapcrawl-record --config workflow-recorder.config.json');
-    }
-    if (wantStorybook) {
-      console.log(`    npx snapcrawl storybook ${detected.storybookUrl} --output ${outputDir}/storybook`);
+    for (const line of nextStepLines({
+      outputDir,
+      wantVideo,
+      wantStorybook,
+      storybookUrl: detected.storybookUrl,
+    })) {
+      console.log(line);
     }
     console.log('');
   } catch (err) {
@@ -244,6 +256,7 @@ async function main() {
 
 module.exports = main;
 module.exports.detectProjectDefaults = detectProjectDefaults;
+module.exports.nextStepLines = nextStepLines;
 
 if (require.main === module) {
   main().catch((err) => {

@@ -79,6 +79,27 @@ test('validateRecordConfig validates viewport, recording, workflow waits, and se
   );
 });
 
+test('validateSteps gates setById triggerFn behind allowScriptSteps', () => {
+  const configWithTrigger = {
+    baseUrl: 'https://example.com',
+    crawl: {
+      enabled: true,
+      initialSteps: [{ type: 'setById', id: 'name', value: 'Test', triggerFn: 'updateName' }],
+    },
+  };
+
+  assert.throws(() => validateCaptureConfig(configWithTrigger), /allowScriptSteps/);
+  assert.doesNotThrow(() => validateCaptureConfig(configWithTrigger, { allowScriptSteps: true }));
+  assert.doesNotThrow(() => validateCaptureConfig({
+    baseUrl: 'https://example.com',
+    crawl: { enabled: true, initialSteps: [{ type: 'setById', id: 'name', value: 'Test' }] },
+  }));
+  assert.throws(() => validateCaptureConfig({
+    baseUrl: 'https://example.com',
+    crawl: { enabled: true, initialSteps: [{ type: 'setById', id: 'name', value: 'Test', triggerFn: '' }] },
+  }, { allowScriptSteps: true }), /triggerFn/i);
+});
+
 test('validation interpolates env placeholders before checking required values', () => {
   const config = validateRecordConfig(
     { baseUrl: '${env:SNAPCRAWL_BASE_URL}' },

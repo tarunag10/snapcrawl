@@ -27,7 +27,7 @@ This auto-installs everything in the target project:
 - Chromium browser binaries
 - `scripts/record-workflow.js` (video recorder)
 - `scripts/capture-from-config.js` (screenshot capture)
-- `lib/shared.js` (shared utilities)
+- `lib/` (shared utilities, config validation, auth, and reports)
 - Config files + npm scripts
 
 ### 2) Edit Config In Target Project
@@ -116,7 +116,7 @@ Both scripts support these step types in `setupSteps` / `scenarios[].steps`:
 
 - `allowRiskyActions: false` (default) avoids destructive or payment-like clicks
 - Automatic click exploration is off unless `--allow-clicks` or `workflow.allowClicks` is enabled
-- `evaluate` and `call` setup steps require `--allow-script-steps`
+- `evaluate`, `call`, and `setById` steps with `triggerFn` require `--allow-script-steps`
 - Excludes paths like `/logout`, `/signout`, `/delete`, `/remove`, `/destroy`
 - Filters button text containing: delete, remove, pay, purchase, checkout, etc.
 - Set `allowRiskyActions: true` only when you explicitly want deep workflow traversal

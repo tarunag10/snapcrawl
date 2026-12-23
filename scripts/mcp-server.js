@@ -256,7 +256,7 @@ async function handleInit(args) {
           ...created.map((f) => `  - ${f}`),
           '',
           'Next steps:',
-          `  npx snapcrawl --config capture-config.json`,
+          `  npx snapcrawl capture --config capture-config.json`,
           includeVideo ? `  npx snapcrawl-record --config workflow-recorder.config.json` : '',
         ]
           .filter(Boolean)

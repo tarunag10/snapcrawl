@@ -99,7 +99,7 @@ Example login snippet:
 
 - `allowRiskyActions: false` (default) avoids destructive or payment-like clicks.
 - Set `allowRiskyActions: true` only when you explicitly want deep workflow traversal.
-- `evaluate` and `call` steps require `--allow-script-steps`.
+- `evaluate`, `call`, and `setById` steps with `triggerFn` require `--allow-script-steps`.
 - Use `${env:NAME}` placeholders for secrets so configs stay commit-safe.
 
 ## CI Visual Review
