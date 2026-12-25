@@ -244,6 +244,10 @@ async function main() {
 
 module.exports = main;
 module.exports.detectProjectDefaults = detectProjectDefaults;
+module.exports.hostnameFrom = hostnameFrom;
+module.exports.buildCaptureConfig = buildCaptureConfig;
+module.exports.buildWorkflowConfig = buildWorkflowConfig;
+module.exports.VIEWPORT_PRESETS = VIEWPORT_PRESETS;
 
 if (require.main === module) {
   main().catch((err) => {

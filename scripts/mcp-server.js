@@ -266,9 +266,11 @@ async function handleInit(args) {
   };
 }
 
-async function handleCapture(args) {
+async function handleCapture(args, deps = {}) {
   const configPath = args.configPath || 'capture-config.json';
   const absConfig = resolveConfigPathForTool(configPath);
+  const run = deps.runScript || runScript;
+  const rootDir = deps.distDir ? deps.distDir() : distDir();
 
   if (!fs.existsSync(absConfig)) {
     return {
@@ -277,7 +279,7 @@ async function handleCapture(args) {
     };
   }
 
-  const script = path.join(distDir(), 'dist', 'capture-from-config.js');
+  const script = path.join(rootDir, 'dist', 'capture-from-config.js');
   if (!fs.existsSync(script)) {
     return {
       content: [{ type: 'text', text: `Bundled script not found: ${script}\nRun "npm run build" in the snapcrawl directory first.` }],
@@ -285,7 +287,7 @@ async function handleCapture(args) {
     };
   }
 
-  const result = await runScript(script, ['--config', absConfig], { timeoutMs: args.timeoutMs });
+  const result = await run(script, ['--config', absConfig], { timeoutMs: args.timeoutMs });
 
   if (result.code !== 0) {
     return {
@@ -299,9 +301,11 @@ async function handleCapture(args) {
   };
 }
 
-async function handleRecord(args) {
+async function handleRecord(args, deps = {}) {
   const configPath = args.configPath || 'workflow-recorder.config.json';
   const absConfig = resolveConfigPathForTool(configPath);
+  const run = deps.runScript || runScript;
+  const rootDir = deps.distDir ? deps.distDir() : distDir();
 
   if (!fs.existsSync(absConfig)) {
     return {
@@ -310,7 +314,7 @@ async function handleRecord(args) {
     };
   }
 
-  const script = path.join(distDir(), 'dist', 'record-workflow.js');
+  const script = path.join(rootDir, 'dist', 'record-workflow.js');
   if (!fs.existsSync(script)) {
     return {
       content: [{ type: 'text', text: `Bundled script not found: ${script}\nRun "npm run build" in the snapcrawl directory first.` }],
@@ -318,7 +322,7 @@ async function handleRecord(args) {
     };
   }
 
-  const result = await runScript(script, ['--config', absConfig], { timeoutMs: args.timeoutMs });
+  const result = await run(script, ['--config', absConfig], { timeoutMs: args.timeoutMs });
 
   if (result.code !== 0) {
     return {
@@ -432,4 +436,12 @@ module.exports = {
   dispatchTool,
   resolveConfigPathForTool,
   runScript,
+  hostnameFrom,
+  buildCaptureConfig,
+  buildWorkflowConfig,
+  handleInit,
+  handleCapture,
+  handleRecord,
+  handleStatus,
+  TOOLS,
 };

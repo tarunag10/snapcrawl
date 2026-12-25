@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /* Route `snapcrawl init` to the interactive scaffolder */
-if (process.argv.includes('init')) {
+if (require.main === module && process.argv.includes('init')) {
   require('./create-snapcrawl')().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
   /* prevent the rest of the script from executing */
   return;
@@ -458,7 +458,18 @@ async function main() {
   console.log(`\nDone! ${captures.length} screenshot(s) captured.`);
 }
 
-main().catch((err) => {
-  console.error(err.message || err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err.message || err);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  parseArgs,
+  requireFields,
+  resolveConfigPath,
+  defaultViewportSet,
+  workflowContent,
+  sitemapUrls,
+};

@@ -675,7 +675,18 @@ async function main() {
   console.log(`  Crawl:    ${path.relative(cwd, crawlJsonPath)}`);
 }
 
-main().catch((error) => {
-  console.error(error.message || error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error.message || error);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  DEFAULT_CONFIG,
+  parseArgs,
+  looksRisky,
+  reportMarkdown,
+  resolveFfmpegBinary,
+  convertWebmToMp4,
+};
