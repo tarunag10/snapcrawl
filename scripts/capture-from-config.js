@@ -40,7 +40,7 @@ screenshots (desktop, mobile, tablet).
 
 Options:
   --config <path>   Config file path (default: capture-config.json)
-  --timeout <ms>    Global timeout for the run
+  --timeout <ms>    Default timeout for browser actions
   --output <dir>    Override outputDir from config
   --parallel <n>    Capture page viewports with parallel browser pages
   --ai-analyze      Analyze screenshots with a vision model (requires OPENAI_API_KEY)
@@ -380,6 +380,13 @@ async function main() {
   config._configFile = path.relative(cwd, configPath);
 
   requireFields(config);
+  if (!Number.isSafeInteger(args.parallel) || args.parallel < 1 || args.parallel > 4) {
+    throw new Error('--parallel must be an integer from 1 to 4');
+  }
+  const timeout = args.timeout ?? 30000;
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 120000) {
+    throw new Error('--timeout must be an integer from 1 to 120000 ms');
+  }
   config.parallel = args.parallel;
   if (args.outputDir) config.outputDir = args.outputDir;
   if (config.crawl) config.crawl.parallel = args.parallel;
@@ -407,9 +414,11 @@ async function main() {
   let captures = [];
   try {
     context = await browser.newContext(buildContextOptions(config, { cwd }));
+    context.setDefaultTimeout(timeout);
+    context.setDefaultNavigationTimeout(timeout);
     await applyAuth(context, config, { cwd });
     const page = await context.newPage();
-    if (args.timeout) page.setDefaultTimeout(args.timeout);
+
 
     if (!crawlEnabled) {
       const url = resolveUrl(config.baseUrl, cwd);

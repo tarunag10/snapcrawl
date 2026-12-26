@@ -1,0 +1,15 @@
+*
+!package.json
+!package-lock.json
+!esbuild.config.mjs
+!lib/
+!lib/**
+!scripts/
+!scripts/*.js
+!templates/
+!templates/**
+!tests/
+!tests/vps-integration.test.js
+!deploy/
+!deploy/entrypoint.sh
+!Dockerfile

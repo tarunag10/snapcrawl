@@ -76,7 +76,9 @@ mkdir -p "$TARGET_DIR/scripts"
 mkdir -p "$TARGET_DIR/lib"
 cp "$RECORDER_SRC" "$TARGET_DIR/scripts/record-workflow.js"
 cp "$CAPTURE_SRC" "$TARGET_DIR/scripts/capture-from-config.js"
-cp "$SHARED_SRC" "$TARGET_DIR/lib/shared.js"
+for module in shared config safety report auth ai-analysis; do
+  cp "$ROOT_DIR/lib/$module.js" "$TARGET_DIR/lib/$module.js"
+done
 
 # Copy config templates (skip if already present unless --force)
 if [[ "$FORCE_CONFIG" == "true" || ! -f "$TARGET_DIR/workflow-recorder.config.json" ]]; then
@@ -110,8 +112,7 @@ pkg.scripts['capture:screenshots'] = 'node scripts/capture-from-config.js --conf
 pkg.scripts['workflow:install'] = 'npx playwright install chromium';
 
 pkg.devDependencies = pkg.devDependencies || {};
-if (!pkg.devDependencies.playwright) pkg.devDependencies.playwright = '^1.53.0';
-if (!pkg.devDependencies['ffmpeg-static']) pkg.devDependencies['ffmpeg-static'] = '^5.2.0';
+pkg.devDependencies.playwright = '1.66.1';
 
 fs.writeFileSync(packagePath, JSON.stringify(pkg, null, 2) + '\n');
 NODE
@@ -119,7 +120,7 @@ NODE
 if [[ "$INSTALL_DEPS" == "true" ]]; then
   (
     cd "$TARGET_DIR"
-    npm install --save-dev playwright@^1.53.0 ffmpeg-static@^5.2.0
+    npm install --save-dev --save-exact playwright@1.66.1
     npm run workflow:install
   )
 fi
@@ -130,7 +131,7 @@ Capture toolkit bootstrapped in:
   $TARGET_DIR
 
 Added:
-  lib/shared.js
+  lib/shared.js (and its supporting modules)
   scripts/record-workflow.js
   scripts/capture-from-config.js
   workflow-recorder.config.json
@@ -140,6 +141,8 @@ Added:
     workflow:record:headful  — Record MP4 demo video (visible browser)
     capture:screenshots      — Capture multi-viewport screenshots
     workflow:install         — Install Chromium browser binary
+
+FFmpeg (with libx264) must be installed via the operating system for video recording.
 
 Run in target project:
   npm run workflow:record        # MP4 video
