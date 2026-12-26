@@ -54,7 +54,11 @@ test('built CLI and MCP: real screenshot, regression and MP4 on fictional loopba
     workflow:{enabled:false}, setupSteps:[{type:'wait',ms:300}]
   });
   client = new Client({name:'snapcrawl-fixture',version:'1.0.0'});
-  const transport = new StdioClientTransport({command:process.execPath,args:[mcp],cwd,stderr:'pipe'});
+  // The SDK forwards only its safe default environment. Pass deployment
+  // settings explicitly so the child uses the installed browser and sandbox.
+  const env = Object.fromEntries(['PLAYWRIGHT_BROWSERS_PATH','SNAPCRAWL_CONTAINER','SNAPCRAWL_CHROMIUM_SANDBOX','FFMPEG_BIN']
+    .filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
+  const transport = new StdioClientTransport({command:process.execPath,args:[mcp],cwd,stderr:'pipe',env});
   await client.connect(transport);
   const tools = await client.listTools();
   assert.deepEqual(tools.tools.map(x=>x.name).sort(), ['snapcrawl_capture','snapcrawl_init','snapcrawl_record','snapcrawl_status']);
@@ -62,6 +66,7 @@ test('built CLI and MCP: real screenshot, regression and MP4 on fictional loopba
   assert.match(status.content[0].text, /FOUND/);
   const capture = await client.callTool({name:'snapcrawl_capture',arguments:{timeoutMs:90000}});
   assert.notEqual(capture.isError, true, JSON.stringify(capture));
+  if (process.env.SNAPCRAWL_CONTAINER === '1') assert.match(capture.content[0].text, /sandbox=enabled/);
   const shot = path.join(cwd,'shots','home.png');
   const png = PNG.sync.read(fs.readFileSync(shot));
   assert.deepEqual([png.width,png.height],[640,480]);
