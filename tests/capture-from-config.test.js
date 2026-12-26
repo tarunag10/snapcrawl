@@ -109,3 +109,18 @@ test('sitemapUrls reads loc entries from a local sitemap file', async () => {
   const urls = await sitemapUrls(`file://${sitemapPath}`, new URL('https://example.com/'), dir);
   assert.deepEqual(urls, ['https://example.com/', 'https://example.com/about']);
 });
+
+test('capture rejects excessive parallelism and invalid action timeout before browser launch', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snapcrawl-guard-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'capture-config.json'), JSON.stringify({
+      baseUrl: 'http://127.0.0.1:9/', crawl: { enabled: true }
+    }));
+    const script = path.join(__dirname, '..', 'scripts', 'capture-from-config.js');
+    for (const [flag, value] of [['--parallel','5'],['--parallel','0'],['--parallel','1.5'],['--timeout','0'],['--timeout','120001'],['--timeout','NaN']]) {
+      const result = require('node:child_process').spawnSync(process.execPath,[script,flag,value],{cwd:dir,encoding:'utf8',timeout:5000});
+      assert.equal(result.status,1);
+      assert.match(result.stderr,new RegExp(flag));
+    }
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+});
