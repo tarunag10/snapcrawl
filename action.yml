@@ -26,36 +26,49 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install Snapcrawl action package
+    - name: Install locked Snapcrawl action dependencies
       shell: bash
-      run: npm install --global "$GITHUB_ACTION_PATH"
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci
+        npm run build
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends ffmpeg
+        npx --no-install playwright install --with-deps --only-shell chromium
 
     - name: Run Snapcrawl
       shell: bash
+      env:
+        SC_COMMAND: ${{ inputs.command }}
+        SC_URL: ${{ inputs.url }}
+        SC_CONFIG: ${{ inputs.config }}
+        SC_OUTPUT: ${{ inputs.output }}
+        SC_ARGS: ${{ inputs.args }}
       run: |
         set -euo pipefail
-        command="${{ inputs.command }}"
-        url="${{ inputs.url }}"
-        config="${{ inputs.config }}"
-        output="${{ inputs.output }}"
-        extra_args="${{ inputs.args }}"
+        command="$SC_COMMAND"
+        url="$SC_URL"
+        config="$SC_CONFIG"
+        output="$SC_OUTPUT"
+        read -r -a extra_args <<< "$SC_ARGS"
+        snapcrawl() { node "$GITHUB_ACTION_PATH/dist/snapcrawl.js" "$@"; }
 
         if [ "$command" = "storybook" ]; then
           if [ -z "$url" ]; then
             echo "The storybook command requires the url input." >&2
             exit 1
           fi
-          snapcrawl storybook "$url" --output "$output" $extra_args
+          snapcrawl storybook "$url" --output "$output" "${extra_args[@]}"
         elif [ "$command" = "record" ]; then
           if [ -n "$url" ]; then
-            snapcrawl record "$url" --output "$output" $extra_args
+            snapcrawl record "$url" --output "$output" "${extra_args[@]}"
           else
-            snapcrawl record --config "$config" --output "$output" $extra_args
+            snapcrawl record --config "$config" --output "$output" "${extra_args[@]}"
           fi
         elif [ "$command" = "diff" ]; then
-          snapcrawl diff --baseline "$config" --dir "$output" $extra_args
+          snapcrawl diff --baseline "$config" --dir "$output" "${extra_args[@]}"
         elif [ -n "$url" ]; then
-          snapcrawl capture "$url" --output "$output" $extra_args
+          snapcrawl capture "$url" --output "$output" "${extra_args[@]}"
         else
-          snapcrawl capture --config "$config" $extra_args
+          snapcrawl capture --config "$config" "${extra_args[@]}"
         fi

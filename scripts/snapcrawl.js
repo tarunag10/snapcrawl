@@ -101,7 +101,7 @@ function tempCaptureConfig(url, args) {
     baseUrl: url,
     outputDir,
     browser: 'chromium',
-    browserChannel: 'auto',
+    browserChannel: 'bundled',
     waitUntil: 'load',
     crawl: {
       enabled: true,
@@ -173,7 +173,7 @@ function listFiles(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   return entries.flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) return listFiles(fullPath);
+    if (entry.isDirectory()) return entry.name === 'diff' ? [] : listFiles(fullPath);
     return [fullPath];
   });
 }

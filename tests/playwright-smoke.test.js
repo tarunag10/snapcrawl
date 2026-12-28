@@ -18,6 +18,7 @@ test('capture-from-config smoke capture renders a local page scenario', () => {
 
   const config = {
     projectName: 'Smoke',
+    browserChannel: 'bundled',
     baseUrl: `file://${path.join(fixture, 'index.html')}`,
     outputDir: 'out',
     waitUntil: 'load',

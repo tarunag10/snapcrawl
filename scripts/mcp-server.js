@@ -31,7 +31,7 @@ function buildCaptureConfig({ projectName, baseUrl, outputDir, viewports }) {
     baseUrl,
     outputDir,
     browser: 'chromium',
-    browserChannel: 'auto',
+    browserChannel: 'bundled',
     waitUntil: 'load',
     crawl: {
       enabled: true,
@@ -52,7 +52,7 @@ function buildWorkflowConfig({ projectName, baseUrl, outputDir }) {
     baseUrl,
     outputDir: `${outputDir}/workflow-recorder`,
     browser: 'chromium',
-    browserChannel: 'auto',
+    browserChannel: 'bundled',
     headless: true,
     waitUntil: 'domcontentloaded',
     viewport: { width: 1512, height: 982 },
@@ -99,7 +99,8 @@ function distDir() {
 
 /** Spawn a child process and collect stdout + stderr */
 const MAX_OUTPUT_BYTES = 1024 * 1024;
-const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
+let activeJob = false;
 
 function appendBounded(chunks, next) {
   const currentSize = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
@@ -110,18 +111,25 @@ function appendBounded(chunks, next) {
 function runScript(scriptPath, args, options = {}) {
   return new Promise((resolve) => {
     let settled = false;
-    const timeoutMs = Number(options.timeoutMs || DEFAULT_TIMEOUT_MS);
+    const timeoutMs = Number(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > DEFAULT_TIMEOUT_MS) {
+      return resolve({ code: 2, stdout: '', stderr: 'timeoutMs must be 1–300000' });
+    }
     const child = spawn(process.execPath, [scriptPath, ...args], {
       cwd: process.cwd(),
       env: { ...process.env },
       stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
     });
     const chunks = [];
     const errChunks = [];
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      child.kill('SIGTERM');
+      try {
+        if (process.platform === 'win32') child.kill('SIGKILL');
+        else process.kill(-child.pid, 'SIGKILL');
+      } catch { /* process already exited */ }
       resolve({
         code: 124,
         stdout: Buffer.concat(chunks).toString('utf8'),
@@ -130,6 +138,12 @@ function runScript(scriptPath, args, options = {}) {
     }, timeoutMs);
     child.stdout.on('data', (d) => appendBounded(chunks, d));
     child.stderr.on('data', (d) => appendBounded(errChunks, d));
+    child.on('error', (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ code: 1, stdout: '', stderr: error.message });
+    });
     child.on('close', (code) => {
       if (settled) return;
       settled = true;
@@ -187,6 +201,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        timeoutMs: { type: 'integer', minimum: 1, maximum: 300000, description: 'Job timeout in milliseconds' },
         configPath: {
           type: 'string',
           description: 'Path to capture config JSON (default: capture-config.json)',
@@ -201,6 +216,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        timeoutMs: { type: 'integer', minimum: 1, maximum: 300000, description: 'Job timeout in milliseconds' },
         configPath: {
           type: 'string',
           description: 'Path to workflow recorder config JSON (default: workflow-recorder.config.json)',
@@ -387,13 +403,16 @@ async function handleStatus() {
 async function dispatchTool(request) {
   const { name, arguments: args = {} } = request.params;
 
+  if (['snapcrawl_capture', 'snapcrawl_record', 'snapcrawl_init'].includes(name)) {
+    if (activeJob) return { isError: true, content: [{ type: 'text', text: 'Snapcrawl is busy; retry after the running job finishes.' }] };
+    activeJob = true;
+    try {
+      if (name === 'snapcrawl_capture') return await handleCapture(args);
+      if (name === 'snapcrawl_record') return await handleRecord(args);
+      return await handleInit(args);
+    } finally { activeJob = false; }
+  }
   switch (name) {
-    case 'snapcrawl_init':
-      return handleInit(args);
-    case 'snapcrawl_capture':
-      return handleCapture(args);
-    case 'snapcrawl_record':
-      return handleRecord(args);
     case 'snapcrawl_status':
       return handleStatus();
     default:

@@ -5,13 +5,6 @@ const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
 
-let ffmpegStaticPath = null;
-try {
-  ffmpegStaticPath = require('ffmpeg-static');
-} catch {
-  ffmpegStaticPath = null;
-}
-
 const {
   launchBrowser,
   ensureDir,
@@ -454,16 +447,12 @@ function resolveFfmpegBinary() {
     return process.env.FFMPEG_BIN;
   }
 
-  if (ffmpegStaticPath) {
-    return ffmpegStaticPath;
-  }
-
-  const check = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+  const check = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8', timeout: 10000 });
   if (check.status === 0) {
     return 'ffmpeg';
   }
 
-  throw new Error('FFmpeg not found. Install ffmpeg or add ffmpeg-static.');
+  throw new Error('FFmpeg not found. Install FFmpeg with libx264 support or set FFMPEG_BIN.');
 }
 
 function convertWebmToMp4(sourceWebmPath, targetMp4Path) {
@@ -472,12 +461,13 @@ function convertWebmToMp4(sourceWebmPath, targetMp4Path) {
   const result = spawnSync(
     ffmpegBinary,
     [
-      '-y',
+      '-nostdin', '-y',
       '-i', sourceWebmPath,
       '-map', '0:v:0',
       '-map', '0:a?',
       '-c:v', 'libx264',
-      '-preset', 'medium',
+      '-preset', 'fast',
+      '-threads', '2',
       '-crf', '22',
       '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart',
@@ -485,7 +475,7 @@ function convertWebmToMp4(sourceWebmPath, targetMp4Path) {
       '-b:a', '160k',
       targetMp4Path,
     ],
-    { encoding: 'utf8' }
+    { encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024 }
   );
 
   if (result.status !== 0) {
@@ -575,6 +565,10 @@ async function main() {
 
   const recordingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-recorder-'));
 
+  const timeout = args.timeout ?? 30000;
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || timeout > 120000) {
+    throw new Error('--timeout must be an integer from 1 to 120000 ms');
+  }
   const browser = await launchBrowser(config);
   let context;
   let rawVideoPath;
@@ -596,10 +590,12 @@ async function main() {
         },
       },
     });
+    context.setDefaultTimeout(timeout);
+    context.setDefaultNavigationTimeout(timeout);
     await applyAuth(context, config, { cwd });
 
     const page = await context.newPage();
-    if (args.timeout) page.setDefaultTimeout(args.timeout);
+
     rootHref = resolveUrl(config.baseUrl, cwd);
 
     console.log(`\nRecording: ${config.projectName || 'workflow'}`);
@@ -631,11 +627,14 @@ async function main() {
   const mp4Path = path.join(outputDir, `${baseName}.mp4`);
 
   console.log('\nConverting to MP4...');
-  convertWebmToMp4(rawVideoPath, mp4Path);
-
-  if (config.recording.keepRawVideo) {
-    const rawTarget = path.join(outputDir, `${baseName}.webm`);
-    fs.copyFileSync(rawVideoPath, rawTarget);
+  try {
+    convertWebmToMp4(rawVideoPath, mp4Path);
+    if (config.recording.keepRawVideo) {
+      const rawTarget = path.join(outputDir, `${baseName}.webm`);
+      fs.copyFileSync(rawVideoPath, rawTarget);
+    }
+  } finally {
+    fs.rmSync(recordingDir, { recursive: true, force: true });
   }
 
   const endedAt = new Date();

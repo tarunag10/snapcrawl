@@ -89,7 +89,7 @@ function buildCaptureConfig({ projectName, baseUrl, outputDir, viewports }) {
     baseUrl,
     outputDir,
     browser: 'chromium',
-    browserChannel: 'auto',
+    browserChannel: 'bundled',
     waitUntil: 'load',
     crawl: {
       enabled: true,
@@ -110,7 +110,7 @@ function buildWorkflowConfig({ projectName, baseUrl, outputDir }) {
     baseUrl,
     outputDir: `${outputDir}/workflow-recorder`,
     browser: 'chromium',
-    browserChannel: 'auto',
+    browserChannel: 'bundled',
     headless: true,
     waitUntil: 'domcontentloaded',
     viewport: { width: 1512, height: 982 },

@@ -267,3 +267,27 @@ test('runScript captures stdout/stderr, exit codes, and timeouts', async () => {
   assert.equal(timedOut.code, 124);
   assert.match(timedOut.stderr, /Timed out after 50ms/);
 });
+
+test('MCP dispatch accepts only one mutating job at a time and releases its slot', async () => {
+  const dir = tempDir();
+  try {
+    await withCwd(dir, async () => {
+      const request = { params: { name: 'snapcrawl_capture', arguments: {} } };
+      const first = dispatchTool(request);
+      const concurrent = await dispatchTool(request);
+      assert.equal(concurrent.isError, true);
+      assert.match(textOf(concurrent), /busy/);
+      assert.match(textOf(await first), /Config file not found/);
+      const next = await dispatchTool(request);
+      assert.match(textOf(next), /Config file not found/);
+    });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('MCP rejects invalid or unbounded job deadlines before spawning', async () => {
+  for (const timeoutMs of [0, 300001, -1, Infinity, NaN, 1.5]) {
+    const result = await runScript('not-a-real-script.js', [], { timeoutMs });
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /timeoutMs/);
+  }
+});

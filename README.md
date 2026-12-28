@@ -11,6 +11,10 @@ Plug-and-play toolkit to drop into any web app codebase and automatically captur
 - Generates markdown reports of visited pages and interactions
 - Avoids destructive actions (delete, logout, payment clicks) by default
 
+## Linux VPS and CI
+
+See [VPS installation](deploy/README.md) for the reproducible container, dry-run installer, isolated jobs, MCP stdio and supported runtime versions. No web listener or service is installed.
+
 ## Quick Start
 
 ### 1) Bootstrap Into Any Project
@@ -23,7 +27,7 @@ scripts/bootstrap-capture-kit.sh "/absolute/path/to/your-target-project"
 
 This auto-installs everything in the target project:
 
-- `playwright` + `ffmpeg-static`
+- Pinned Playwright (install system FFmpeg with libx264 separately for video)
 - Chromium browser binaries
 - `scripts/record-workflow.js` (video recorder)
 - `scripts/capture-from-config.js` (screenshot capture)
@@ -249,12 +253,12 @@ Watch mode runs once immediately, then re-runs capture or record after source ch
 ```yaml
 jobs:
   snapcrawl:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '24.24.0'
       - run: npm ci
       - run: npm run dev &
       - uses: ./
@@ -285,7 +289,7 @@ For Storybook, set `command: storybook` and `url: http://localhost:6006`.
 | Single-file bundle | **Done** | Bundled with `esbuild` — each CLI entry point is a single self-contained JS file in `dist/` |
 | `snapcrawl init` scaffolder | **Done** | Interactive scaffolder (`npx snapcrawl-init`) to set up configs in any project |
 | GitHub Action | Planned | `uses: snapcrawl/action@v1` for CI screenshot capture on every PR |
-| Docker image | Planned | `docker run snapcrawl` with Playwright + Chrome pre-installed |
+| Docker image | Available for local build | See [VPS installation](deploy/README.md) for isolated headless Chromium |
 | Homebrew tap | Planned | `brew install snapcrawl` for macOS users |
 
 ### AI-Powered Screenshot Analysis
